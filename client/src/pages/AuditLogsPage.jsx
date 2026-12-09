@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import StatusBadge from '../components/StatusBadge';
+
+export default function AuditLogsPage() {
+  const { activeTenant } = useAuth();
+  const [logs, setLogs] = useState([]);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('All');
+
+  useEffect(() => {
+    const fetchLogs = async () => {
+      const { data } = await api.get('/audit', { params: { search, status } });
+      setLogs(data.logs);
+    };
+    fetchLogs();
+  }, [activeTenant?.tenantId, search, status]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold">Audit Logs</h1>
+          <p className="text-xs text-slate-500">Immutable security trail isolated to {activeTenant?.tenantId}</p>
+        </div>
+        <div className="flex gap-2">
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search action or user..." className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <option value="All">All Events</option>
+            <option value="Verified">Verified</option>
+            <option value="Blocked">Blocked</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="rounded-2xl p-5 bg-white dark:bg-[#1E293B]/70 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+              <th className="pb-3 font-medium">Timestamp</th>
+              <th className="pb-3 font-medium">User</th>
+              <th className="pb-3 font-medium">Action</th>
+              <th className="pb-3 font-medium">Resource</th>
+              <th className="pb-3 font-medium">Status</th>
+              <th className="pb-3 font-medium">IP Address</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+            {logs.map((log) => (
+              <tr key={log._id}>
+                <td className="py-3 text-slate-500 whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                <td className="py-3"><div className="font-semibold text-slate-900 dark:text-white">{log.userName}</div><div className="text-[11px] text-slate-500">{log.userEmail}</div></td>
+                <td className="py-3">{log.action}</td>
+                <td className="py-3 font-mono text-slate-500">{log.resource}</td>
+                <td className="py-3"><StatusBadge status={log.status} /></td>
+                <td className="py-3 font-mono text-slate-500">{log.ipAddress}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
