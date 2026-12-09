@@ -18,6 +18,7 @@ const auditRoutes = require('./routes/auditRoutes');
 connectDB();
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true, allowedHeaders: ['Content-Type', 'Authorization', 'x-tenant-id'] }));
 app.use(express.json({ limit: '1mb' }));
