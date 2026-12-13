@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserPlus, Copy, Ban, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Copy, Ban, CheckCircle2, Search } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import UpgradePlanModal from '../components/UpgradePlanModal';
@@ -11,6 +11,8 @@ export default function TeamPage() {
   const [limits, setLimits] = useState({ currentCount: 0, maxUsers: 5, plan: 'Free' });
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('Member');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('All');
   const [upgradeModal, setUpgradeModal] = useState({ open: false, message: '' });
   const [inviteMsg, setInviteMsg] = useState('');
   const canManage = ['Owner', 'Admin'].includes(user?.role);
@@ -48,11 +50,42 @@ export default function TeamPage() {
     catch (err) { alert(err.response?.data?.message || 'Status update failed.'); }
   };
 
+  const filteredMembers = members.filter((m) => {
+    const matchesSearch = `${m.name} ${m.email}`.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesRole = roleFilter === 'All' || m.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">Team Members & RBAC</h1>
-        <p className="text-xs text-slate-500">Seat Usage: {limits.currentCount} / {limits.maxUsers} ({limits.plan} Tier)</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold">Team Members & RBAC</h1>
+          <p className="text-xs text-slate-500">Seat Usage: {limits.currentCount} / {limits.maxUsers} ({limits.plan} Tier)</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search members..."
+              className="pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none"
+            />
+          </div>
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+          >
+            <option value="All">All Roles</option>
+            <option value="Owner">Owner</option>
+            <option value="Admin">Admin</option>
+            <option value="Member">Member</option>
+          </select>
+        </div>
       </div>
 
       {canManage && (
@@ -87,7 +120,7 @@ export default function TeamPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {members.map((m) => (
+            {filteredMembers.map((m) => (
               <tr key={m._id}>
                 <td className="py-3 font-semibold text-slate-900 dark:text-white">{m.name}</td>
                 <td className="py-3 text-slate-500">{m.email}</td>
