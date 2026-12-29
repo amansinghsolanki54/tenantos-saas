@@ -11,4 +11,15 @@ const authLimiter = rateLimit({
   },
 });
 
-module.exports = { authLimiter };
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Rate limit exceeded. Please slow down API requests and try again shortly.',
+  },
+});
+
+module.exports = { authLimiter, apiLimiter };
